@@ -235,3 +235,51 @@ def test_get_lst_for_time_no_novas_errors(astrometry_args):
                 altitude=astrometry_args["telescope_loc"][2],
                 astrometry_library="novas",
             )
+
+
+@pytest.mark.parametrize(
+    ("obj_lst_range", "sel_range", "expected"),
+    [
+        (np.array([[6.0, 0.2]]), [0.1, 0.5], [0]),
+        (np.array([[6.0, 0.2]]), [5.5, 6.2], [0]),
+        (np.array([[6.0, 0.2]]), [6.1, 0.1], [0]),
+        (np.array([[5.8, 0.1], [6.1, 0.4]]), [0.2, 0.5], [1]),
+        (np.array([[1.0, 2.0]]), [0.5, 1.5], [0]),
+        (np.array([[1.0, 2.0]]), [5.5, 1.5], [0]),
+        (np.array([[1.0, 2.0], [6.0, 0.2]]), [0.1, 0.5], [1]),
+    ],
+)
+def test_select_times_helper_wrapped_lst_range(obj_lst_range, sel_range, expected):
+    time_inds, selections = utils.times._select_times_helper(
+        times=None,
+        time_range=None,
+        lsts=None,
+        lst_range=sel_range,
+        obj_time_array=None,
+        obj_time_range=None,
+        obj_lst_array=None,
+        obj_lst_range=obj_lst_range,
+        time_tols=(0, 1e-3),
+        lst_tols=(0, 1e-3),
+    )
+    assert time_inds == expected
+    assert selections == ["lsts"]
+
+
+def test_select_times_helper_wrapped_lst_range_no_match():
+    with pytest.raises(
+        ValueError, match="No elements in lst_range between 1.0 and 2.0."
+    ):
+        utils.times._select_times_helper(
+            times=None,
+            time_range=None,
+            lsts=None,
+            lst_range=[1.0, 2.0],
+            obj_time_array=None,
+            obj_time_range=None,
+            obj_lst_array=None,
+            obj_lst_range=np.array([[6.0, 0.2]]),
+            time_tols=(0, 1e-3),
+            lst_tols=(0, 1e-3),
+            strict=True,
+        )

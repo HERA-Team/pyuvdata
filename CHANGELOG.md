@@ -3,6 +3,10 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Fixed
+- A bug in `utils.times._select_times_helper` where selecting an unwrapped `lst_range`
+on an object whose `lst_range` values all wrap past 2*pi skipped unwrapping.
+
 ## [3.2.9] - 2025-11-18
 
 ### Added
