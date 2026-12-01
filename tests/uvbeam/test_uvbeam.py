@@ -2679,6 +2679,59 @@ def test_add_feeds(antenna_type, efield_beam_for_adding, phased_array_beam_2freq
     assert beam1 == efield_beam
 
 
+@pytest.mark.parametrize("beam_type", ["efield", "power"])
+@pytest.mark.parametrize("axis", ["pol", "freq", "axis1", "axis2"])
+def test_add_other_sorted_differently(
+    beam_type, axis, efield_beam_for_adding, power_beam_for_adding
+):
+    if beam_type == "efield":
+        beam = efield_beam_for_adding
+        pol_param = "feed_array"
+        pol_select = "feeds"
+        pol_extra = ["feed_angle"]
+    else:
+        beam = power_beam_for_adding
+        pol_param = "polarization_array"
+        pol_select = "polarizations"
+        pol_extra = []
+
+    # the fixtures have the same data at each frequency, make them differ
+    freq_factor = np.arange(1, beam.Nfreqs + 1)
+    beam.data_array = beam.data_array * freq_factor[None, None, :, None, None]
+    beam.bandpass_array = beam.bandpass_array * freq_factor
+
+    # split along one axis, then reverse the order of a different axis on the
+    # second object so the two objects overlap on that axis but are sorted
+    # differently along it.
+    if axis == "pol":
+        beam1 = beam.select(freq_chans=0, inplace=False)
+        beam2 = beam.select(freq_chans=1, inplace=False)
+        params = [pol_param] + pol_extra
+        data_axis = 1
+    else:
+        pols = getattr(beam, pol_param)
+        beam1 = beam.select(**{pol_select: pols[0]}, inplace=False)
+        beam2 = beam.select(**{pol_select: pols[1]}, inplace=False)
+        if axis == "freq":
+            params = ["freq_array", "bandpass_array"]
+            data_axis = 2
+        elif axis == "axis1":
+            params = ["axis1_array"]
+            data_axis = 4
+        else:
+            params = ["axis2_array"]
+            data_axis = 3
+    for param in params:
+        setattr(beam2, param, np.flip(getattr(beam2, param), axis=-1))
+    beam2.data_array = np.flip(beam2.data_array, axis=data_axis)
+    if beam2.basis_vector_array is not None and axis in ["axis1", "axis2"]:
+        beam2.basis_vector_array = np.flip(beam2.basis_vector_array, axis=data_axis - 1)
+
+    beam1 += beam2
+    beam1.history = beam.history
+    assert beam1 == beam
+
+
 def test_add_multi_power(power_beam_for_adding):
     power_beam = power_beam_for_adding
 

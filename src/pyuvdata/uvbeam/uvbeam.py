@@ -26,6 +26,18 @@ from . import _uvbeam, initializers
 __all__ = ["UVBeam"]
 
 
+def _get_t2o_inds(this_array, other_array):
+    """
+    Get the index in this_array of each element of other_array.
+
+    The indices are returned in the order of other_array, so they can be used to
+    put data from the other object into this object even if the two objects are
+    sorted differently along an axis.
+    """
+    sort_inds = np.argsort(this_array)
+    return sort_inds[np.searchsorted(this_array, other_array, sorter=sort_inds)]
+
+
 def _convert_feeds_to_pols(feed_array, calc_cross_pols, x_orientation=None):
     warnings.warn(
         "This method (uvbeam._convert_feeds_to_pols) is deprecated in favor of "
@@ -3582,9 +3594,7 @@ class UVBeam(UVBase):
         # Now populate the data
         if this.beam_type == "power":
             this.Npols = this.polarization_array.shape[0]
-            pol_t2o = np.nonzero(
-                np.isin(this.polarization_array, other.polarization_array)
-            )[0]
+            pol_t2o = _get_t2o_inds(this.polarization_array, other.polarization_array)
 
             if len(pnew_inds) > 0:
                 # if this does not have cross pols but other does promote to complex
@@ -3600,13 +3610,13 @@ class UVBeam(UVBase):
                     this.data_array = np.asarray(this.data_array, dtype=dtype_use)
         else:
             this.Nfeeds = this.feed_array.shape[0]
-            pol_t2o = np.nonzero(np.isin(this.feed_array, other.feed_array))[0]
+            pol_t2o = _get_t2o_inds(this.feed_array, other.feed_array)
 
-        freq_t2o = np.nonzero(np.isin(this.freq_array, other.freq_array))[0]
+        freq_t2o = _get_t2o_inds(this.freq_array, other.freq_array)
 
         if this.pixel_coordinate_system == "healpix":
             this.Npixels = this.pixel_array.shape[0]
-            pix_t2o = np.nonzero(np.isin(this.pixel_array, other.pixel_array))[0]
+            pix_t2o = _get_t2o_inds(this.pixel_array, other.pixel_array)
             this.data_array[
                 np.ix_(np.arange(this.Naxes_vec), pol_t2o, freq_t2o, pix_t2o)
             ] = other.data_array
@@ -3617,8 +3627,8 @@ class UVBeam(UVBase):
         else:
             this.Naxes1 = this.axis1_array.shape[0]
             this.Naxes2 = this.axis2_array.shape[0]
-            ax1_t2o = np.nonzero(np.isin(this.axis1_array, other.axis1_array))[0]
-            ax2_t2o = np.nonzero(np.isin(this.axis2_array, other.axis2_array))[0]
+            ax1_t2o = _get_t2o_inds(this.axis1_array, other.axis1_array)
+            ax2_t2o = _get_t2o_inds(this.axis2_array, other.axis2_array)
             this.data_array[
                 np.ix_(np.arange(this.Naxes_vec), pol_t2o, freq_t2o, ax2_t2o, ax1_t2o)
             ] = other.data_array
