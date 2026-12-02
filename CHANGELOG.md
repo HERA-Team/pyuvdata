@@ -3,6 +3,11 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Fixed
+- A bug in `UVBeam.__add__` where data from the second object were put in the wrong
+place if the two objects were sorted differently along an axis they both share (e.g.
+feeds, polarizations, frequencies or image axes).
+
 ## [3.2.9] - 2025-11-18
 
 ### Added
