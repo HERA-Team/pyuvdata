@@ -439,7 +439,7 @@ def _select_times_helper(
         # This is a range-based selection, so act accordingly
         if obj_range is not None:
             wrap_range = have_lst_range and (
-                (sel_range[0] > sel_range[1]) or any(obj_range[:, 0] < obj_range[:, 1])
+                (sel_range[0] > sel_range[1]) or any(obj_range[:, 0] > obj_range[:, 1])
             )
             if wrap_range:
                 # If we _do_ need to wrap ranges,
